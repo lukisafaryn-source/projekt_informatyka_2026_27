@@ -1,75 +1,60 @@
 #include <iostream>
-#include <string>
-#include "pilka.h"
+#include <optional>
 #include "paletka.h"
-
-const int WIDTH = 640;
-const int HEIGHT = 480;
-const int KROKI = 100;
-
-void symulacja(const std::string& tytul, Pilka p) {
-    std::cout << "=== " << tytul << " ===\n";
-    std::cout << "Start: x=" << p.getX() << ", y=" << p.getY()
-        << ", vx=" << p.getVx() << ", vy=" << p.getVy()
-        << ", radius=" << p.getRadius() << "\n";
-
-    for (int krok = 1; krok <= KROKI; krok++) {
-        p.przesun();
-        std::string zdarzenie = p.kolizjaSciana(WIDTH, HEIGHT);
-
-        std::cout << "Krok " << krok << ": x=" << p.getX()
-            << ", y=" << p.getY()
-            << ", vx=" << p.getVx()
-            << ", vy=" << p.getVy()
-            << zdarzenie << "\n";
-    }
-    std::cout << "\n";
-}
-
-void symulacjaPaletki() {
-    std::cout << "=== Ruch paletki ===\n";
-
-    Paletka pal(320, 450, 80, 10);
-
-    for (int krok = 1; krok <= KROKI; krok++) {
-        if (krok % 90 < 30) {
-            pal.przesunLewo();
-        }
-        else {
-            pal.przesunPrawo();
-        }
-
-        pal.ograniczRuch(WIDTH);
-
-        std::cout << "Krok " << krok << ": x=" << pal.getX()
-            << ", y=" << pal.getY()
-            << ", szerokosc=" << pal.getSzerokosc();
-
-        if (pal.getX() - pal.getSzerokosc() / 2 <= 0) {
-            std::cout << " LEWA GRANICA";
-        }
-        if (pal.getX() + pal.getSzerokosc() / 2 >= WIDTH) {
-            std::cout << " PRAWA GRANICA";
-        }
-
-        std::cout << "\n";
-    }
-    std::cout << "\n";
-}
+#include "pilka.h"
 
 int main() {
-    const int r = 10;
+    const float WIDTH = 640.f;
+    const float HEIGHT = 480.f;
 
-    symulacja("Demonstracja A: lewa sciana (zmiana znaku vx)",
-        Pilka(r + 1, 240, -4, 0, r));
+    sf::RenderWindow window(sf::VideoMode({ (unsigned)WIDTH, (unsigned)HEIGHT }), "Arkanoid test");
+    window.setFramerateLimit(60);
 
-    symulacja("Demonstracja B: dolna sciana (zmiana znaku vy)",
-        Pilka(320, HEIGHT - r - 1, 0, 3, r));
+    Paletka pal(320.f, 440.f, 100.f, 20.f, 8.f);
+    Pilka pilka(320.f, 200.f, 4.f, 3.f, 8.f);
 
-    symulacja("Demonstracja C: odbicia pod katem (prawa sciana, potem dol)",
-        Pilka(WIDTH - r - 1, 440, 5, 3, r));
+    int klatka = 0;
 
-    symulacjaPaletki();
+    while (window.isOpen()) {
+        while (const std::optional event = window.pollEvent()) {
+            if (event->is<sf::Event::Closed>()) {
+                window.close();
+            }
+        }
+
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A) ||
+            sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left)) {
+            pal.moveLeft();
+        }
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D) ||
+            sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Right)) {
+            pal.moveRight();
+        }
+        pal.clampToBounds(WIDTH);
+
+        pilka.move();
+        pilka.collideWalls(WIDTH, HEIGHT);
+        if (pilka.collidePaddle(pal)) {
+            std::cout << "HIT PADDLE\n";
+        }
+
+        if (pilka.getY() - pilka.getRadius() > HEIGHT) {
+            std::cout << "MISS! KONIEC GRY\n";
+            window.close();
+            break;
+        }
+
+        klatka++;
+        if (klatka % 10 == 0) {
+            std::cout << "x=" << pilka.getX() << " y=" << pilka.getY()
+                << " vx=" << pilka.getVx() << " vy=" << pilka.getVy() << std::endl;
+        }
+
+        window.clear(sf::Color(20, 20, 30));
+        pal.draw(window);
+        pilka.draw(window);
+        window.display();
+    }
 
     return 0;
-};
+}

@@ -1,34 +1,26 @@
 #pragma once
+
+#include <SFML/Graphics.hpp>
+
 class Paletka {
 private:
-    int x;
-    int y;
-    int szerokosc;
-    int vx;
+    float x;
+    float y;
+    float szerokosc;
+    float wysokosc;
+    float predkosc;
+    sf::RectangleShape shape;
 
 public:
-    Paletka(int startX, int startY, int szer, int predkosc)
-        : x(startX), y(startY), szerokosc(szer), vx(predkosc) {
-    }
+    Paletka(float startX, float startY, float szer, float wys, float pred);
 
-    void przesunLewo() {
-        x -= vx;
-    }
+    void moveLeft();
+    void moveRight();
+    void clampToBounds(float width);
+    void draw(sf::RenderTarget& target);
 
-    void przesunPrawo() {
-        x += vx;
-    }
-
-    void ograniczRuch(int width) {
-        if (x - szerokosc / 2 < 0) {
-            x = szerokosc / 2;
-        }
-        if (x + szerokosc / 2 > width) {
-            x = width - szerokosc / 2;
-        }
-    }
-
-    int getX() const { return x; }
-    int getY() const { return y; }
-    int getSzerokosc() const { return szerokosc; }
+    float getX() const;
+    float getY() const;
+    float getSzerokosc() const;
+    float getWysokosc() const;
 };
