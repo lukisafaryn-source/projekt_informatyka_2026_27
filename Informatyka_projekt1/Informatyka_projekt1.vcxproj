@@ -144,12 +144,16 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="game.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="menu.cpp" />
     <ClCompile Include="paletka.cpp" />
     <ClCompile Include="pilka.cpp" />
     <ClCompile Include="stone.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="game.h" />
+    <ClInclude Include="menu.h" />
     <ClInclude Include="paletka.h" />
     <ClInclude Include="pilka.h" />
     <ClInclude Include="stone.h" />

@@ -1,123 +1,107 @@
+#include <SFML/Graphics.hpp>
 #include <iostream>
-#include <sstream>
 #include <optional>
+#include <string>
 #include <vector>
-#include "paletka.h"
-#include "pilka.h"
-#include "stone.h"
+#include "game.h"
+#include "menu.h"
 
-int main() {
-    const float WIDTH = 640.f;
-    const float HEIGHT = 480.f;
+enum class GameState { Menu, Playing, Scores, Exiting };
 
-    sf::RenderWindow window(sf::VideoMode({ (unsigned)WIDTH, (unsigned)HEIGHT }), "Arkanoid test");
+int main()
+{
+    sf::RenderWindow window(sf::VideoMode({ (unsigned)WIDTH, (unsigned)HEIGHT }), "Arkanoid");
     window.setFramerateLimit(60);
 
-    Paletka pal(320.f, 440.f, 100.f, 20.f, 8.f);
-    Pilka pilka(320.f, 300.f, 4.f, 3.f, 8.f);
+    Menu menu(window.getSize().x, window.getSize().y);
+    Game game;
+    GameState currentState = GameState::Menu;
+    sf::Clock deltaClock;
 
-    std::vector<Stone> bloki;
-
-    const int ILOSC_KOLUMN = 6;
-    const int ILOSC_WIERSZY = 7;
-    const float ROZMIAR_BLOKU_Y = 25.f;
-    const float ROZMIAR_BLOKU_X = (WIDTH - (ILOSC_KOLUMN - 1) * 2.f) / ILOSC_KOLUMN;
-
-    for (int y = 0; y < ILOSC_WIERSZY; y++) {
-        for (int x = 0; x < ILOSC_KOLUMN; x++) {
-            float posX = x * (ROZMIAR_BLOKU_X + 2.f);
-            float posY = y * (ROZMIAR_BLOKU_Y + 2.f) + 50.f;
-
-            int L = (y < 1) ? 3 : (y < 3) ? 2 : 1;
-
-            bloki.emplace_back(sf::Vector2f(posX, posY), sf::Vector2f(ROZMIAR_BLOKU_X, ROZMIAR_BLOKU_Y), L);
-        }
+    sf::Font font;
+    if (!font.openFromFile("C:/Windows/Fonts/arial.ttf")) {
+        std::cout << "Nie udalo sie wczytac czcionki\n";
     }
-
-    int klatka = 0;
+    std::vector<int> wyniki;
 
     while (window.isOpen()) {
         while (const std::optional event = window.pollEvent()) {
             if (event->is<sf::Event::Closed>()) {
                 window.close();
             }
-        }
-
-        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A) ||
-            sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left)) {
-            pal.moveLeft();
-        }
-        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D) ||
-            sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Right)) {
-            pal.moveRight();
-        }
-        pal.clampToBounds(WIDTH);
-
-        pilka.move();
-        pilka.collideWalls(WIDTH, HEIGHT);
-        if (pilka.collidePaddle(pal)) {
-            std::cout << "HIT PADDLE\n";
-        }
-
-        sf::FloatRect pilkaBounds({ pilka.getX() - pilka.getRadius(), pilka.getY() - pilka.getRadius() },
-            { 2 * pilka.getRadius(), 2 * pilka.getRadius() });
-        for (Stone& blok : bloki) {
-            if (blok.isDestroyed()) {
-                continue;
-            }
-
-            sf::FloatRect blokBounds = blok.getGlobalBounds();
-            std::optional<sf::FloatRect> czesc = pilkaBounds.findIntersection(blokBounds);
-            if (!czesc) {
-                continue;
-            }
-
-            float srodekX = blokBounds.position.x + blokBounds.size.x / 2;
-            float srodekY = blokBounds.position.y + blokBounds.size.y / 2;
-            bool odbicie = false;
-
-            if (czesc->size.x < czesc->size.y) {
-                if ((pilka.getX() < srodekX && pilka.getVx() > 0) ||
-                    (pilka.getX() > srodekX && pilka.getVx() < 0)) {
-                    pilka.bounceX();
-                    odbicie = true;
+            else if (const auto* keyPressed = event->getIf<sf::Event::KeyPressed>()) {
+                if (currentState == GameState::Menu) {
+                    if (keyPressed->scancode == sf::Keyboard::Scancode::Up) {
+                        menu.przesunG();
+                    }
+                    else if (keyPressed->scancode == sf::Keyboard::Scancode::Down) {
+                        menu.przesunD();
+                    }
+                    else if (keyPressed->scancode == sf::Keyboard::Scancode::Enter && menu.getSelectedItem() == 0) {
+                        currentState = GameState::Playing;
+                    }
+                    else if (keyPressed->scancode == sf::Keyboard::Scancode::Enter && menu.getSelectedItem() == 1) {
+                        currentState = GameState::Scores;
+                    }
+                    else if (keyPressed->scancode == sf::Keyboard::Scancode::Enter && menu.getSelectedItem() == 2) {
+                        currentState = GameState::Exiting;
+                    }
+                }
+                else if (currentState == GameState::Playing) {
+                    if (keyPressed->scancode == sf::Keyboard::Scancode::Escape) {
+                        currentState = GameState::Menu;
+                    }
+                }
+                else if (currentState == GameState::Scores) {
+                    if (keyPressed->scancode == sf::Keyboard::Scancode::Escape ||
+                        keyPressed->scancode == sf::Keyboard::Scancode::Enter) {
+                        currentState = GameState::Menu;
+                    }
                 }
             }
-            else {
-                if ((pilka.getY() < srodekY && pilka.getVy() > 0) ||
-                    (pilka.getY() > srodekY && pilka.getVy() < 0)) {
-                    pilka.bounceY();
-                    odbicie = true;
-                }
-            }
-
-            if (odbicie) {
-                blok.trafienie();
-                std::cout << "HIT STONE\n";
-            }
-            break;
         }
 
-        if (pilka.getY() - pilka.getRadius() > HEIGHT) {
-            std::cout << "MISS! KONIEC GRY\n";
+        if (currentState == GameState::Exiting) {
             window.close();
             break;
         }
 
-        klatka++;
-        if (klatka % 10 == 0) {
-            std::ostringstream linia;
-            linia << "x=" << pilka.getX() << " y=" << pilka.getY()
-                << " vx=" << pilka.getVx() << " vy=" << pilka.getVy() << "\n";
-            std::cout << linia.str();
+        sf::Time dt = deltaClock.restart();
+
+        if (currentState == GameState::Playing) {
+            game.update(dt);
+            if (game.isGameOver()) {
+                wyniki.push_back(game.getPunkty());
+                game = Game();
+                currentState = GameState::Menu;
+            }
         }
 
         window.clear(sf::Color(20, 20, 30));
-        for (const Stone& blok : bloki) {
-            blok.draw(window);
+        if (currentState == GameState::Menu) {
+            menu.draw(window);
         }
-        pal.draw(window);
-        pilka.draw(window);
+        else if (currentState == GameState::Playing) {
+            game.render(window);
+
+            sf::Text punkty(font, "Punkty: " + std::to_string(game.getPunkty()), 20);
+            punkty.setPosition({ 10.f, 10.f });
+            window.draw(punkty);
+        }
+        else if (currentState == GameState::Scores) {
+            std::string napis = "OSTATNIE WYNIKI\n\n";
+            if (wyniki.empty()) {
+                napis += "Brak wynikow\n";
+            }
+            for (int i = (int)wyniki.size() - 1, nr = 1; i >= 0 && nr <= 10; i--, nr++) {
+                napis += std::to_string(nr) + ". " + std::to_string(wyniki[i]) + " pkt\n";
+            }
+            napis += "\nESC - powrot do menu";
+
+            sf::Text tekst(font, napis, 28);
+            tekst.setPosition({ 50.f, 30.f });
+            window.draw(tekst);
+        }
         window.display();
     }
 
