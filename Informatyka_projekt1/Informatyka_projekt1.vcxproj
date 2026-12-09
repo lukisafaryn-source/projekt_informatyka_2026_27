@@ -147,10 +147,12 @@
     <ClCompile Include="main.cpp" />
     <ClCompile Include="paletka.cpp" />
     <ClCompile Include="pilka.cpp" />
+    <ClCompile Include="stone.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="paletka.h" />
     <ClInclude Include="pilka.h" />
+    <ClInclude Include="stone.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
